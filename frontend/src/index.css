@@ -587,3 +587,17 @@ button {
     transform: rotate(360deg);
   }
 }
+
+/* ---- Login ----------------------------------------------------------- */
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 360px;
+}

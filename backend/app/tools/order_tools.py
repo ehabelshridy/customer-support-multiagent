@@ -7,24 +7,21 @@ consuming a human reviewer's time on the approval gate.
 
 from langchain_core.tools import tool
 
-from app.db.database import fetch_one
+from app.db.database import execute, fetch_one
 
 
 @tool
-def get_order_status(order_id: str) -> dict | None:
-    """Return an order's full record (status, amount, refund_eligible flag) by order_id."""
-    return fetch_one("SELECT * FROM orders WHERE order_id = ?", (order_id,))
-
-
-@tool
-def calculate_refund_eligibility(order_id: str) -> dict:
+def calculate_refund_eligibility(order_id: str, customer_id: str) -> dict:
     """
-    Determine whether an order is eligible for refund and, if so, the amount.
+    Determine whether one of this customer's orders is eligible for refund and, if so, the amount.
 
     Returns a dict with keys: eligible (bool), amount (float | None),
     reason (str, only present when not eligible).
     """
-    order = fetch_one("SELECT * FROM orders WHERE order_id = ?", (order_id,))
+    order = fetch_one(
+        "SELECT * FROM orders WHERE order_id = ? AND customer_id = ?",
+        (order_id, customer_id),
+    )
     if order is None:
         return {"eligible": False, "amount": None, "reason": f"Order {order_id} not found"}
 
@@ -44,4 +41,19 @@ def calculate_refund_eligibility(order_id: str) -> dict:
     return {"eligible": True, "amount": order["amount"], "reason": None}
 
 
-ORDER_TOOLS = [get_order_status, calculate_refund_eligibility]
+def process_refund(order_id: str, customer_id: str) -> bool:
+    """
+    Mark the order as refunded. The WHERE clause re-checks ownership and status
+    at write time, so an order can't be refunded twice, even if two tickets for
+    it were waiting for approval. Deliberately not a @tool.
+    """
+    changed = execute(
+        "UPDATE orders SET status = 'refunded' "
+        "WHERE order_id = ? AND customer_id = ? AND refund_eligible = 1 "
+        "AND status IN ('delivered', 'shipped')",
+        (order_id, customer_id),
+    )
+    return changed == 1
+
+
+ORDER_TOOLS = [calculate_refund_eligibility]

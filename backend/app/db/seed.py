@@ -18,11 +18,13 @@ from faker import Faker
 
 # Support both `python -m app.db.seed` and running this file directly
 try:
+    from app.auth import hash_password
     from app.config import DB_PATH, SCHEMA_PATH
 except ImportError:  # pragma: no cover
     import sys
 
     sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+    from app.auth import hash_password
     from app.config import DB_PATH, SCHEMA_PATH
 
 fake = Faker()
@@ -135,6 +137,31 @@ def seed_known_demo_records(cursor: sqlite3.Cursor) -> None:
     )
 
 
+# Public demo logins (also shown on the login screen). Never reuse this pattern
+# for real accounts.
+DEMO_PASSWORD = "demo1234"
+DEMO_USERS = [
+    ("amina", "customer", "CUST-DEMO1"),
+    ("omar", "customer", "CUST-DEMO2"),
+    ("operator", "operator", None),
+]
+
+
+def seed_demo_users(cursor: sqlite3.Cursor) -> None:
+    cursor.execute(
+        "INSERT OR REPLACE INTO customers VALUES (?, ?, ?, ?, ?, ?)",
+        ("CUST-DEMO2", "Omar Said", "omar.demo@example.com", "Basic", "2024-03-10", "active"),
+    )
+    cursor.execute(
+        "INSERT OR REPLACE INTO orders VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("ORD-DEMO-OMAR", "CUST-DEMO2", "Basic Plan", 30.00, "delivered", "2026-06-10", 1),
+    )
+    cursor.executemany(
+        "INSERT OR REPLACE INTO users VALUES (?, ?, ?, ?)",
+        [(name, hash_password(DEMO_PASSWORD), role, cid) for name, role, cid in DEMO_USERS],
+    )
+
+
 def main() -> None:
     conn = build_connection()
     cursor = conn.cursor()
@@ -142,13 +169,14 @@ def main() -> None:
     seed_orders(cursor, customers)
     seed_invoices(cursor, customers)
     seed_known_demo_records(cursor)
+    seed_demo_users(cursor)
     conn.commit()
     conn.close()
     print(f"Database seeded at {DB_PATH}")
     print(f"  customers: {N_CUSTOMERS} (+1 demo)")
     print(f"  orders:    {N_ORDERS} (+3 demo)")
     print(f"  invoices:  {N_INVOICES} (+1 demo)")
-    print("Demo customer_id: CUST-DEMO1")
+    print(f"Demo logins: amina, omar, operator (password: {DEMO_PASSWORD})")
     print("Demo orders: ORD-DEMO-SMALL (auto-approve), ORD-DEMO-LARGE (needs approval), "
           "ORD-DEMO-INELIGIBLE (not refundable)")
 

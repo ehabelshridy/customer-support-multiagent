@@ -41,7 +41,7 @@ function RoutingRail({ ticket }) {
   );
 }
 
-export default function ConversationView({ ticket, onDecide, deciding }) {
+export default function ConversationView({ ticket, onDecide, deciding, canApprove }) {
   return (
     <div>
       <div className="detail-header">
@@ -65,9 +65,15 @@ export default function ConversationView({ ticket, onDecide, deciding }) {
         <div className="panel-response">{ticket.original_message}</div>
       </div>
 
-      {ticket.awaiting_human && (
-        <ApprovalPanel ticket={ticket} onDecide={onDecide} deciding={deciding} />
-      )}
+      {ticket.awaiting_human &&
+        (canApprove ? (
+          <ApprovalPanel ticket={ticket} onDecide={onDecide} deciding={deciding} />
+        ) : (
+          <div className="panel">
+            <h3>Waiting for review</h3>
+            <div className="panel-response">An operator needs to approve this refund.</div>
+          </div>
+        ))}
 
       {ticket.final_response && (
         <div className="panel">

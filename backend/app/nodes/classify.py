@@ -1,9 +1,7 @@
 """
 Supervisor node: classifies an incoming ticket into technical / billing /
-refund, with a confidence score. Uses a JSON-constrained prompt + Pydantic
-parser instead of provider-specific function calling so this works
-identically whether LLM_PROVIDER is "huggingface" or "openai" (many
-HuggingFace-hosted models do not support native tool calling).
+refund, with a confidence score, using a JSON-constrained prompt and a
+Pydantic model to validate the reply.
 """
 
 import json
