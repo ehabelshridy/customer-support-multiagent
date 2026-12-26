@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-if [ ! -f "app/db/support_system.db" ]; then
+if [ ! -f "${DB_PATH:-app/db/support_system.db}" ]; then
   echo "[entrypoint] Seeding database..."
   python -m app.db.seed
 fi

@@ -6,9 +6,13 @@ services:
       - "8000:8000"
     env_file:
       - ./backend/.env
+    environment:
+      # Keep the databases outside the code folders, so a rebuild always
+      # runs the new code. These override any values in .env.
+      DB_PATH: /data/support_system.db
+      CHECKPOINT_DB_PATH: /data/checkpoints.db
     volumes:
-      - backend_data:/app/app/db
-      - backend_index:/app/app/rag
+      - support_data:/data
     restart: unless-stopped
 
   frontend:
@@ -23,5 +27,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  backend_data:
-  backend_index:
+  support_data:
