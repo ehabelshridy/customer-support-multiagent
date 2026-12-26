@@ -8,6 +8,7 @@ POST /approval/{thread_id}.
 from langgraph.types import interrupt
 
 from app.state import SupportState
+from app.tools.order_tools import process_refund
 
 
 def needs_approval(state: SupportState) -> bool:
@@ -45,6 +46,14 @@ def human_approval(state: SupportState) -> dict:
 def apply_decision(state: SupportState) -> dict:
     decision = state.get("human_decision")
     if decision == "approved":
+        if not process_refund(state["order_id"], state["customer_id"]):
+            return {
+                "final_status": "escalated",
+                "agent_response": (
+                    f"Refund for order {state.get('order_id')} could not be processed. "
+                    "The order may already be refunded."
+                ),
+            }
         return {
             "final_status": "resolved",
             "agent_response": (

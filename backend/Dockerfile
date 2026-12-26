@@ -16,7 +16,7 @@ RUN chmod +x /entrypoint.sh
 
 EXPOSE 8000
 
-# Seeding the DB and building the RAG indexes needs the HuggingFace/OpenAI
+# Seeding the DB and building the RAG indexes needs the OpenAI
 # credentials from the runtime environment (docker-compose .env), so this
 # happens in the entrypoint at container start, not at image build time.
 ENTRYPOINT ["/entrypoint.sh"]

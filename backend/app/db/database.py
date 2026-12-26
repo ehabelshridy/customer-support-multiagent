@@ -28,7 +28,9 @@ def fetch_all(query: str, params: tuple = ()) -> list[dict]:
         return [dict(r) for r in rows]
 
 
-def execute(query: str, params: tuple = ()) -> None:
+def execute(query: str, params: tuple = ()) -> int:
+    """Run a write query and return the number of rows it changed."""
     with get_connection() as conn:
-        conn.execute(query, params)
+        cursor = conn.execute(query, params)
         conn.commit()
+        return cursor.rowcount

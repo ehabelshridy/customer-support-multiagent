@@ -2,6 +2,7 @@
 -- Customer Support Multi-Agent System - SQLite schema
 -- ============================================================
 
+DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS refund_requests;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS invoices;
@@ -60,4 +61,15 @@ CREATE TABLE refund_requests (
     requires_human   BOOLEAN,
     resolved_by      TEXT,
     created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ============================================
+-- users (login accounts)
+-- ============================================
+CREATE TABLE users (
+    username       TEXT PRIMARY KEY,
+    password_hash  TEXT NOT NULL,
+    role           TEXT NOT NULL CHECK(role IN ('customer', 'operator')),
+    customer_id    TEXT,
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
 );

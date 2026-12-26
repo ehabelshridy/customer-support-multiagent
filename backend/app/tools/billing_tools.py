@@ -19,15 +19,9 @@ def get_customer_invoices(customer_id: str) -> list[dict]:
 
 
 @tool
-def get_invoice_by_id(invoice_id: str) -> dict | None:
-    """Return a single invoice by its invoice_id, or None if it doesn't exist."""
-    return fetch_one("SELECT * FROM invoices WHERE invoice_id = ?", (invoice_id,))
-
-
-@tool
 def get_customer_profile(customer_id: str) -> dict | None:
     """Return the customer's plan, signup date, and account status."""
     return fetch_one("SELECT * FROM customers WHERE customer_id = ?", (customer_id,))
 
 
-BILLING_TOOLS = [get_customer_invoices, get_invoice_by_id, get_customer_profile]
+BILLING_TOOLS = [get_customer_invoices, get_customer_profile]

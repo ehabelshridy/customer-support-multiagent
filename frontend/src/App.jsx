@@ -1,10 +1,31 @@
 import { useEffect, useState, useCallback } from "react";
-import { api } from "./api.js";
+import { api, loadSession, saveSession, setToken, setUnauthorizedHandler } from "./api.js";
+import LoginForm from "./components/LoginForm.jsx";
 import TicketForm from "./components/TicketForm.jsx";
 import ConversationView from "./components/ConversationView.jsx";
 import StatusBadge from "./components/StatusBadge.jsx";
 
 export default function App() {
+  const [session, setSession] = useState(loadSession);
+
+  const changeSession = useCallback((next) => {
+    saveSession(next);
+    setToken(next?.token ?? null);
+    setSession(next);
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => changeSession(null));
+  }, [changeSession]);
+
+  if (!session) return <LoginForm onLogin={changeSession} />;
+
+  // The key resets all ticket state when a different user signs in.
+  return <Desk key={session.username} session={session} onLogout={() => changeSession(null)} />;
+}
+
+function Desk({ session, onLogout }) {
+  const isOperator = session.role === "operator";
   const [tickets, setTickets] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -26,11 +47,11 @@ export default function App() {
 
   const selected = tickets.find((t) => t.thread_id === selectedId) || null;
 
-  const handleSubmit = async (customerId, message) => {
+  const handleSubmit = async (message) => {
     setSubmitting(true);
     setError(null);
     try {
-      const ticket = await api.createTicket(customerId, message);
+      const ticket = await api.createTicket(message);
       setTickets((prev) => [ticket, ...prev]);
       setSelectedId(ticket.thread_id);
     } catch (e) {
@@ -63,13 +84,19 @@ export default function App() {
             <h1>Support Desk</h1>
           </div>
           <p>Supervisor-routed multi-agent console</p>
+          <p>
+            Signed in as <span className="mono">{session.username}</span>{" "}
+            <button type="button" className="preset-chip" onClick={onLogout}>Sign out</button>
+          </p>
         </div>
 
-        <TicketForm onSubmit={handleSubmit} submitting={submitting} />
+        {!isOperator && (
+          <TicketForm customerId={session.customer_id} onSubmit={handleSubmit} submitting={submitting} />
+        )}
 
         <div className="queue">
           {tickets.length === 0 && (
-            <div className="queue-empty">No tickets yet — submit one above to see it routed.</div>
+            <div className="queue-empty">{isOperator ? "No tickets yet." : "No tickets yet — submit one above to see it routed."}</div>
           )}
           {tickets.map((t) => (
             <div
@@ -91,7 +118,7 @@ export default function App() {
         {error && <div className="error-banner">{error}</div>}
 
         {selected ? (
-          <ConversationView ticket={selected} onDecide={handleDecide} deciding={deciding} />
+          <ConversationView ticket={selected} onDecide={handleDecide} deciding={deciding} canApprove={isOperator} />
         ) : (
           <div className="empty-state">
             <h2>Select or submit a ticket</h2>
