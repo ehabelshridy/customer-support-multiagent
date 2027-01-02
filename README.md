@@ -15,47 +15,28 @@ hybrid retrieval pattern (ChromaDB dense + BM25 sparse + Reciprocal Rank Fusion)
 
 ## Architecture
 
-```
-                         START
-                           │
-                           ▼
-                  ┌─────────────────┐
-                  │  classify_ticket │   (LLM, structured JSON output)
-                  └────────┬─────────┘
-                           │
-        confidence < 0.7 ──┴── confidence >= 0.7
-              │                        │
-              ▼                        ▼
-  ┌──────────────────────┐   ┌─────────────────────────────┐
-  │ request_clarification │   │        route_to_agent        │
-  └──────────────────────┘   └───────────────┬───────────────┘
-              │                               │
-              ▼                ┌──────────────┼──────────────┐
-             END                ▼              ▼              ▼
-                     ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-                     │ technical_    │ │ billing_agent │ │ refund_agent │
-                     │ agent (RAG)   │ │ (read-only DB)│ │ (order DB)   │
-                     └──────┬───────┘ └──────┬───────┘ └──────┬───────┘
-                            │                │                │
-                            │                │        needs_approval?
-                            │                │           │        │
-                            │                │          yes       no
-                            │                │           │        │
-                            │                │           ▼        │
-                            │                │   ┌─────────────────┐
-                            │                │   │  human_approval  │  <- interrupt()
-                            │                │   └────────┬────────┘
-                            │                │            ▼
-                            │                │   ┌─────────────────┐
-                            │                │   │  apply_decision  │
-                            │                │   └────────┬────────┘
-                            ▼                ▼             ▼
-                     ┌──────────────────────────────────────────┐
-                     │           compose_final_response           │
-                     └──────────────────────────────────────────┘
-                                        │
-                                        ▼
-                                       END
+```mermaid
+flowchart TD
+    A[Customer message] --> B["Classify (LLM)"]
+    B --> C{"Router (Python)"}
+    C -->|Not sure| D[Ask for details]
+    C -->|Technical| E["Technical agent<br/>search documents"]
+    C -->|Billing| F["Billing agent<br/>read invoices"]
+    C -->|Refund| G["Refund agent<br/>check the order"]
+    G --> H{"Needs approval?<br/>(over $100)"}
+    H -->|Yes| I["Human<br/>approve or reject"]
+    I --> K[Apply decision]
+    H -->|No| J[Final answer]
+    K --> J
+    E --> J
+    F --> J
+
+    classDef llm fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef code fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef safety fill:#FAEEDA,stroke:#854F0B,color:#412402
+    class B,E llm
+    class C,F,G code
+    class H,I safety
 ```
 
 ### Design decisions
